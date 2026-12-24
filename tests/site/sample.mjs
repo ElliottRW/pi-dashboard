@@ -11,6 +11,7 @@ export const sample = (changes = {}) => ({
   power: { watts: 1.64, supplyVolts: 5.11 },
   throttling: { now: [], sinceStart: [] },
   system: { uptimeSeconds: 11007, loadPercent: 0.2, memoryPercent: 12.3, fanRpm: 1824, diskPercent: 12.4, diskFreeGb: 52.1 },
+  concerns: [],
   services: [service()],
   problems: [],
   history: [

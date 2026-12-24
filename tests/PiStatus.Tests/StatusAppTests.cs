@@ -38,7 +38,22 @@ public sealed class StatusAppTests : IDisposable
     }
 
     private int Run(params string[] arguments) =>
-        new StatusApp(commands, folder.FullName, new FixedClock(), output, errors).Run(arguments);
+        new StatusApp(commands, folder.FullName, new FixedClock(), output, errors, _ => throw new InvalidOperationException("No message should be sent")).Run(arguments);
+
+    private sealed class PretendPhone : INotifier
+    {
+        public List<string> Messages { get; } = [];
+
+        public bool IsBroken { get; set; }
+
+        public void Send(string title, string message, bool isUrgent) => Messages.Add(title);
+
+        public void SendLater(string title, string message, TimeSpan delay)
+        {
+            if (IsBroken) throw new HttpRequestException("ntfy is down");
+            Messages.Add($"later: {title}");
+        }
+    }
 
     private sealed class FixedClock : TimeProvider
     {
@@ -54,7 +69,7 @@ public sealed class StatusAppTests : IDisposable
         File.WriteAllText(Path.Combine(secrets, "password"), "four random words here");
         var git = new ProcessRunner();
         git.Run("git", "init", "-q", "--bare", github);
-        var app = new StatusApp(new GitForReal(commands, git), folder.FullName, new FixedClock(), output, errors);
+        var app = new StatusApp(new GitForReal(commands, git), folder.FullName, new FixedClock(), output, errors, _ => throw new InvalidOperationException("No topic was given"));
 
         Assert.Equal((0, ""), (app.Run(["publish", Data, secrets, github]), errors.ToString()));
 
@@ -62,6 +77,39 @@ public sealed class StatusAppTests : IDisposable
         Assert.Equal(["salt", "iter", "iv", "ct"], JsonDocument.Parse(published).RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal(47.2, Assert.Single(new History(Path.Combine(Data, "history.json")).Read()).Temperature);
         Assert.Equal("", output.ToString());
+    }
+
+    /// <summary>With a topic saved, a service that stays broken reaches the phone, after the page has been updated.</summary>
+    [Fact]
+    public void Publish_sends_alerts_to_the_saved_topic()
+    {
+        var (secrets, github, phone) = (Path.Combine(folder.FullName, "secrets"), Path.Combine(folder.FullName, "github.git"), new PretendPhone());
+        Directory.CreateDirectory(secrets);
+        File.WriteAllText(Path.Combine(secrets, "password"), "four random words here");
+        File.WriteAllText(Path.Combine(secrets, "ntfy-topic"), "secret-topic\n");
+        var git = new ProcessRunner();
+        git.Run("git", "init", "-q", "--bare", github);
+        var hot = new FakeCommandRunner().On("measure_temp", "temp=84.0'C");
+        var app = new StatusApp(new GitForReal(hot, git), folder.FullName, new FixedClock(), output, errors, topic => topic == "secret-topic" ? phone : throw new ArgumentException(topic));
+
+        Assert.Equal(0, app.Run(["publish", Data, secrets, github]));
+        Assert.Equal(["later: homepi has gone quiet"], phone.Messages);
+        Assert.Equal(0, app.Run(["publish", Data, secrets, github]));
+        Assert.Equal(["later: homepi has gone quiet", "homepi needs attention"], phone.Messages);
+
+        phone.IsBroken = true;
+        File.Delete(Path.Combine(Data, "alerts.json"));
+        Assert.Equal(1, app.Run(["publish", Data, secrets, github]));
+        Assert.Contains("ntfy is down", errors.ToString());
+    }
+
+    /// <summary>The page is told what is wrong, so it and the alerts always agree.</summary>
+    [Fact]
+    public void The_snapshot_says_what_needs_attention()
+    {
+        new StatusApp(new FakeCommandRunner().On("measure_temp", "temp=84.0'C"), folder.FullName, new FixedClock(), output, errors, _ => new PretendPhone()).Run(["print", Data]);
+
+        Assert.Equal("Running hot at 84 °C", JsonDocument.Parse(output.ToString()).RootElement.GetProperty("concerns")[0].GetProperty("message").GetString());
     }
 
     /// <summary>A problem ends the run with a plain sentence and a failing exit code, which systemd then reports.</summary>

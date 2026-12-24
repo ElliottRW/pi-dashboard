@@ -47,25 +47,32 @@ You need the .NET 11 SDK and Node 26 on the Mac. Nothing extra is installed on t
    ssh homepi systemctl --user enable --now pi-status.timer
    ```
 
-## Alert when the Pi goes quiet
+## Phone alerts
 
-GitHub checks the Pi's last update about every 20 minutes. If there has been none for 30 minutes it messages your
-phone through [ntfy](https://ntfy.sh), and again when the Pi is back. A silence longer than 12 hours is reported again.
+Messages arrive through [ntfy](https://ntfy.sh). There are two senders, and they use the same titles so they don't
+repeat each other:
 
-**It can be late.** GitHub runs scheduled jobs when it has room, so a check can be hours late or missed. GitHub also
-switches them off in a public repository after 60 days without activity.
+- **The Pi** says when a service has failed, or when it's hot, short of power or nearly full, once the problem has
+  lasted for two runs (10 to 20 minutes). It says when that's over, too. It also leaves a "gone quiet" message with ntfy
+  and keeps putting it off. If the Pi stops, that message arrives 30 to 60 minutes later.
+- **GitHub** checks the Pi's last update about every 20 minutes. It's only a backup, because it can run hours late or
+  miss a turn, and GitHub switches it off in a public repository after 60 days without activity.
+
+ntfy.sh allows 250 messages a day from one home, shared with everything else there. Putting off the "gone quiet" message
+uses about 48 of them.
 
 1. In the ntfy app, subscribe to a new topic with a long random name. Anyone who guesses it can read the alerts.
-2. Give the name to GitHub, and to the Pi if it's in reach. It isn't shown as you type:
+2. Give the name to GitHub and the Pi. It isn't shown as you type:
    ```bash
    pi/set-topic.sh
    ```
 
-Check it: `gh workflow run watch.yml --repo ElliottRW/pi-dashboard`, then look at the run under **Actions**.
+To stop the Pi's alerts, delete `~/.ssh/pi-status/ntfy-topic` on the Pi. To stop GitHub's, run
+`gh workflow disable watch.yml --repo ElliottRW/pi-dashboard`.
 
 ## Everyday use
 
-- Update the app: `pi/deploy.sh`. Update the page: push `docs/` to `main`.
+- Update the app: `pi/deploy.sh`. Update the page: push `docs/` to `main`. If both changed, do the app first.
 - Change the password: `pi/set-password.sh`. Every device asks for it again after the next run.
 - Is it working? `ssh homepi systemctl --user list-timers pi-status.timer`
 - What went wrong? `ssh homepi journalctl USER_UNIT=pi-status.service + _SYSTEMD_USER_UNIT=pi-status.service -n 30`

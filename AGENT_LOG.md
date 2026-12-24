@@ -23,3 +23,11 @@
 - Tests run and results: `dotnet build -warnaserror` clean. 50 C# and 47 JavaScript tests pass, line coverage 100% for both. Four deliberate breaks were all caught.
 - Dev test steps and result: Ran the real check against the real GitHub repository and a stand-in ntfy on the Mac. With the Pi reporting it sent nothing; pretending it was an hour later it sent one message, and none when repeated; back at the real time it said the Pi was back. A wrong repository, ntfy being down and no topic were each handled without showing the topic.
 - Assumptions or open issues: No message has been sent through the real ntfy yet. GitHub's schedule can be hours late, so a more punctual alert that runs from the Pi is planned to replace this.
+
+## 2026-12-24 17:44 - Send alerts from the Pi itself
+- What changed: Each run now messages the phone about problems that last two runs, and when they're over. It also keeps putting off a "gone quiet" message held by ntfy, which arrives if the Pi stops. The Pi now decides what needs attention and the page shows that, so the rules live in one place.
+- Why: Failures should reach the phone without opening the page, and GitHub's schedule is too unreliable to be the only offline alert.
+- Files: `src/PiStatus/` (new: `Alerts`, `Concern`, `Concerns`, `INotifier`, `NtfyNotifier`), `docs/js/view.js`, `tests/`, `README.md`
+- Tests run and results: `dotnet build -warnaserror` clean. 70 C# and 47 JavaScript tests pass, line coverage 100% for both. Three deliberate breaks were all caught. No packages added.
+- Dev test steps and result: Ran the real app on the Mac with stand-ins for the Pi's tools, ntfy and GitHub, because the Pi was out of reach. A failing service was reported once on its second run, then reported as fixed. After a pretend two-hour silence it said it was back. With ntfy down the page was still published, the run failed with "Connection refused", and the alert went out on the next run. With no topic it sent nothing.
+- Assumptions or open issues: On the `pi-alerts` branch, not merged. Not yet run on the Pi or against the real ntfy. When home: `pi/set-topic.sh`, `pi/deploy.sh`, check a run, then merge and push. The app must be updated before the page, which needs the new `concerns` list.

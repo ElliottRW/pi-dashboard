@@ -7,21 +7,15 @@ const DAY_SECONDS = 86400;
 const STALE_SECONDS = 30 * 60;
 // The Pi 5 starts slowing itself down at about this temperature.
 const HOT = 80;
-const NEARLY_FULL = 90;
 
 const count = (number, one, many = `${one}s`) => `${number.toLocaleString("en-GB")} ${number === 1 ? one : many}`;
 const reading = (value, digits, unit) => (value == null ? "–" : `${value.toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits })}${unit}`);
 
-/** Everything about a snapshot that needs a person to look at it, most important first. */
-export function concerns({ generatedAt, services, throttling, temperature, system }, now) {
-  return [
-    now - generatedAt > STALE_SECONDS && `No update for ${span(now - generatedAt)}. The Pi, your home internet or GitHub may be down`,
-    ...services.filter(s => s.service.state === "failed").map(s => `${s.service.name} has failed`),
-    ...throttling.now,
-    temperature >= HOT && `Running hot at ${Math.round(temperature)} °C`,
-    system.memoryPercent >= NEARLY_FULL && `Memory is ${Math.round(system.memoryPercent)}% full`,
-    system.diskPercent >= NEARLY_FULL && `Storage is ${Math.round(system.diskPercent)}% full`,
-  ].filter(Boolean);
+/** Everything that needs a person to look at it. The Pi decides the rest, but it can't notice its own silence. */
+export function concerns(snapshot, now) {
+  const silence = now - snapshot.generatedAt;
+  const stale = silence > STALE_SECONDS ? [`No update for ${span(silence)}. The Pi, your home internet or GitHub may be down`] : [];
+  return [...stale, ...snapshot.concerns.map(c => c.message)];
 }
 
 /** What a service is doing, in a few words. */

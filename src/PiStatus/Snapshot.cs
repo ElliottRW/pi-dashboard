@@ -6,6 +6,7 @@ namespace PiStatus;
 /// <param name="Power">Power used by the board.</param>
 /// <param name="Throttling">Whether low voltage or heat is holding the Pi back.</param>
 /// <param name="System">How hard the Pi is working.</param>
+/// <param name="Concerns">What needs attention, most important first.</param>
 /// <param name="Services">Every service set up on it, with its log.</param>
 /// <param name="Problems">Recent errors and warnings from any program.</param>
 /// <param name="History">The past week's readings, including this one.</param>
@@ -15,6 +16,7 @@ public sealed record Snapshot(
     PowerReading Power,
     Throttling Throttling,
     LinuxReading System,
+    IReadOnlyList<Concern> Concerns,
     IReadOnlyList<ServiceReport> Services,
     IReadOnlyList<Problem> Problems,
     IReadOnlyList<Sample> History)

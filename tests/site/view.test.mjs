@@ -16,24 +16,11 @@ test("A healthy Pi raises no concerns", () => {
   assert.match(show(sample()).byClass("verdict")[0].textContent, /Everything looks fine/);
 });
 
-test("Everything worth knowing about is raised, in plain words", () => {
-  const worst = sample({
-    generatedAt: NOW - 3600,
-    temperature: 81,
-    throttling: { now: ["Low voltage"], sinceStart: ["Low voltage"] },
-    system: { ...sample().system, memoryPercent: 93, diskPercent: 95 },
-    services: [service({ name: "booker-run", state: "failed" })],
-  });
-  assert.deepEqual(concerns(worst, NOW), [
-    "No update for 1 h. The Pi, your home internet or GitHub may be down",
-    "booker-run has failed",
-    "Low voltage",
-    "Running hot at 81 °C",
-    "Memory is 93% full",
-    "Storage is 95% full",
-  ]);
-  assert.match(show(worst).byClass("verdict")[0].textContent, /6 things need attention/);
-  assert.match(show(sample({ temperature: 80 })).byClass("verdict")[0].textContent, /1 thing needs attention/);
+test("What the Pi is worried about is shown, after any silence", () => {
+  const worst = sample({ generatedAt: NOW - 3600, concerns: [{ key: "service booker-run", message: "booker-run has failed" }, { key: "memory", message: "Memory is 93% full" }] });
+  assert.deepEqual(concerns(worst, NOW), ["No update for 1 h. The Pi, your home internet or GitHub may be down", "booker-run has failed", "Memory is 93% full"]);
+  assert.match(show(worst).byClass("verdict")[0].textContent, /3 things need attention/);
+  assert.match(show({ ...worst, generatedAt: NOW, concerns: worst.concerns.slice(1) }).byClass("verdict")[0].textContent, /1 thing needs attention/);
 });
 
 test("The tiles show each reading, and a dash for any that's missing", () => {
