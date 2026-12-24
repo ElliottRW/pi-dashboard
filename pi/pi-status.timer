@@ -1,0 +1,10 @@
+[Unit]
+Description=Pi status: every 10 minutes
+
+[Timer]
+# At 3, 13, 23... minutes past, clear of jobs that start on the hour
+OnCalendar=*:3/10
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

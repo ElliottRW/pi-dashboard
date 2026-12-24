@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/PiStatus/PiStatus.csproj" />
+  <Project Path="tests/PiStatus.Tests/PiStatus.Tests.csproj" />
+</Solution>

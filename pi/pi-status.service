@@ -1,0 +1,18 @@
+[Unit]
+Description=Pi status: lock a snapshot of the Pi and publish it for the web page
+
+[Service]
+Type=oneshot
+ExecStart=%h/pi-status/bin/pi-status publish %h/pi-status/data %h/.ssh/pi-status git@github.com:ElliottRW/pi-dashboard.git
+TimeoutStartSec=3min
+# Everything else on the Pi goes first
+Nice=19
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+# Hides the whole home folder, then lets back in only what this needs. %t is where systemd answers questions.
+ProtectHome=tmpfs
+BindReadOnlyPaths=%t %h/pi-status/bin %h/.ssh/pi-status -%h/.ssh/known_hosts
+BindPaths=%h/pi-status/data

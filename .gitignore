@@ -1,0 +1,6 @@
+bin/
+obj/
+TestResults/
+publish/
+.DS_Store
+.claude/
