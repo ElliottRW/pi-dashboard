@@ -47,6 +47,22 @@ You need the .NET 11 SDK and Node 26 on the Mac. Nothing extra is installed on t
    ssh homepi systemctl --user enable --now pi-status.timer
    ```
 
+## Alert when the Pi goes quiet
+
+GitHub checks the Pi's last update about every 20 minutes. If there has been none for 30 minutes it messages your
+phone through [ntfy](https://ntfy.sh), and again when the Pi is back. A silence longer than 12 hours is reported again.
+
+**It can be late.** GitHub runs scheduled jobs when it has room, so a check can be hours late or missed. GitHub also
+switches them off in a public repository after 60 days without activity.
+
+1. In the ntfy app, subscribe to a new topic with a long random name. Anyone who guesses it can read the alerts.
+2. Give the name to GitHub, and to the Pi if it's in reach. It isn't shown as you type:
+   ```bash
+   pi/set-topic.sh
+   ```
+
+Check it: `gh workflow run watch.yml --repo ElliottRW/pi-dashboard`, then look at the run under **Actions**.
+
 ## Everyday use
 
 - Update the app: `pi/deploy.sh`. Update the page: push `docs/` to `main`.
@@ -63,10 +79,10 @@ dotnet build -warnaserror && dotnet test --collect:"XPlat Code Coverage"
 ```
 
 ```bash
-node --test --experimental-test-coverage --test-coverage-include='docs/js/*.js' tests/site/*.test.mjs
+node --test --experimental-test-coverage --test-coverage-include='docs/js/*.js' --test-coverage-include='watch/*.mjs' tests/site/*.test.mjs
 ```
 
 ## Files
 
 `src/PiStatus/` the app (C#, no packages) · `docs/` the web page (plain JavaScript, no packages) · `pi/` the Pi's
-scripts and timer · `tests/`
+scripts and timer · `watch/` the check GitHub runs · `tests/`
