@@ -31,3 +31,11 @@
 - Tests run and results: `dotnet build -warnaserror` clean. 70 C# and 47 JavaScript tests pass, line coverage 100% for both. Three deliberate breaks were all caught. No packages added.
 - Dev test steps and result: Ran the real app on the Mac with stand-ins for the Pi's tools, ntfy and GitHub, because the Pi was out of reach. A failing service was reported once on its second run, then reported as fixed. After a pretend two-hour silence it said it was back. With ntfy down the page was still published, the run failed with "Connection refused", and the alert went out on the next run. With no topic it sent nothing.
 - Assumptions or open issues: On the `pi-alerts` branch, not merged. Not yet run on the Pi or against the real ntfy. When home: `pi/set-topic.sh`, `pi/deploy.sh`, check a run, then merge and push. The app must be updated before the page, which needs the new `concerns` list.
+
+## 2026-12-26 15:38 - Record the Pi's alerts going live
+- What changed: This log only. The alerts version is on the Pi with its topic, and `pi-alerts` is merged into `main`.
+- Why: The last entry left the alerts untested on the Pi and against the real ntfy.
+- Files: `AGENT_LOG.md`
+- Tests run and results: `dotnet build -warnaserror` clean. 70 C# and 47 JavaScript tests pass, line coverage 100% for both.
+- Dev test steps and result: On the Pi, a run with no topic published as before. With the topic, a run through the real service left one "gone quiet" message waiting at ntfy for an hour later. With the saved time moved back 40 minutes, the next run put that message off and there was still only one. The new page code drew the Pi's real data correctly: with nothing wrong, an hour after the last update, and with a made-up problem.
+- Assumptions or open issues: Not yet seen for real: a failed service being reported from the Pi, and the "gone quiet" message arriving, which needs the Pi switched off for an hour.
